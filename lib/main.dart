@@ -1,5 +1,18 @@
 import 'package:flutter/material.dart';
 
+// Todoモデルクラス
+class Todo {
+  final String id;
+  final String text;
+  bool isCompleted;
+
+  Todo({
+    required this.id,
+    required this.text,
+    this.isCompleted = false,
+  });
+}
+
 void main() {
   runApp(const MyApp());
 }
@@ -31,11 +44,11 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   // ToDoアイテムのリスト
-  final List<String> _todoItems = [
-    'Flutterの基礎を学ぶ',
-    'ToDoアプリを作成する',
-    'UIデザインを改善する',
-    'データベースを追加する',
+  final List<Todo> _todoItems = [
+    Todo(id: '1', text: 'Flutterの基礎を学ぶ'),
+    Todo(id: '2', text: 'ToDoアプリを作成する'),
+    Todo(id: '3', text: 'UIデザインを改善する'),
+    Todo(id: '4', text: 'データベースを追加する'),
   ];
   
   // テキスト入力用のコントローラー
@@ -45,8 +58,22 @@ class _MyHomePageState extends State<MyHomePage> {
   void _addTodoItem() {
     setState(() {
       if (_textController.text.isNotEmpty) {
-        _todoItems.add(_textController.text);
+        final newTodo = Todo(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          text: _textController.text,
+        );
+        _todoItems.add(newTodo);
         _textController.clear(); // テキストフィールドをクリア
+      }
+    });
+  }
+
+  // ToDoアイテムの完了状態を切り替えるメソッド
+  void _toggleTodo(String id) {
+    setState(() {
+      final todoIndex = _todoItems.indexWhere((todo) => todo.id == id);
+      if (todoIndex != -1) {
+        _todoItems[todoIndex].isCompleted = !_todoItems[todoIndex].isCompleted;
       }
     });
   }
@@ -88,12 +115,24 @@ class _MyHomePageState extends State<MyHomePage> {
             child: ListView.builder(
               itemCount: _todoItems.length,
               itemBuilder: (context, index) {
+                final todo = _todoItems[index];
                 return ListTile(
-                  leading: const Icon(Icons.radio_button_unchecked),
-                  title: Text(_todoItems[index]),
-                  onTap: () {
-                    // 後でタップ機能を追加します
-                  },
+                  leading: Checkbox(
+                    value: todo.isCompleted,
+                    onChanged: (_) => _toggleTodo(todo.id),
+                  ),
+                  title: Text(
+                    todo.text,
+                    style: TextStyle(
+                      decoration: todo.isCompleted 
+                          ? TextDecoration.lineThrough 
+                          : TextDecoration.none,
+                      color: todo.isCompleted 
+                          ? Colors.grey 
+                          : null,
+                    ),
+                  ),
+                  onTap: () => _toggleTodo(todo.id),
                 );
               },
             ),
