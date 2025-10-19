@@ -78,6 +78,13 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
+  // ToDoアイテムを削除するメソッド
+  void _deleteTodo(String id) {
+    setState(() {
+      _todoItems.removeWhere((todo) => todo.id == id);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -116,23 +123,74 @@ class _MyHomePageState extends State<MyHomePage> {
               itemCount: _todoItems.length,
               itemBuilder: (context, index) {
                 final todo = _todoItems[index];
-                return ListTile(
-                  leading: Checkbox(
-                    value: todo.isCompleted,
-                    onChanged: (_) => _toggleTodo(todo.id),
-                  ),
-                  title: Text(
-                    todo.text,
-                    style: TextStyle(
-                      decoration: todo.isCompleted 
-                          ? TextDecoration.lineThrough 
-                          : TextDecoration.none,
-                      color: todo.isCompleted 
-                          ? Colors.grey 
-                          : null,
+                return Dismissible(
+                  key: Key(todo.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20.0),
+                    color: Colors.red,
+                    child: const Icon(
+                      Icons.delete,
+                      color: Colors.white,
                     ),
                   ),
-                  onTap: () => _toggleTodo(todo.id),
+                  confirmDismiss: (direction) async {
+                    // 削除確認ダイアログを表示
+                    return await showDialog<bool>(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return AlertDialog(
+                          title: const Text('削除確認'),
+                          content: Text('「${todo.text}」を削除しますか？'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(false),
+                              child: const Text('キャンセル'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(true),
+                              child: const Text('削除'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                  onDismissed: (direction) {
+                    _deleteTodo(todo.id);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('「${todo.text}」を削除しました'),
+                        action: SnackBarAction(
+                          label: '元に戻す',
+                          onPressed: () {
+                            setState(() {
+                              _todoItems.insert(index, todo);
+                            });
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: ListTile(
+                    leading: Checkbox(
+                      value: todo.isCompleted,
+                      onChanged: (_) => _toggleTodo(todo.id),
+                    ),
+                    title: Text(
+                      todo.text,
+                      style: TextStyle(
+                        decoration: todo.isCompleted 
+                            ? TextDecoration.lineThrough 
+                            : TextDecoration.none,
+                        color: todo.isCompleted 
+                            ? Colors.grey 
+                            : null,
+                      ),
+                    ),
+                    onTap: () => _toggleTodo(todo.id),
+                  ),
                 );
               },
             ),
