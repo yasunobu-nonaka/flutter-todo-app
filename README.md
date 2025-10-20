@@ -36,7 +36,7 @@ The app features a clean, modern interface with:
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/flutter-todo-app.git
+git clone https://github.com/yasunobu-nonaka/flutter-todo-app.git
 cd flutter-todo-app
 ```
 
