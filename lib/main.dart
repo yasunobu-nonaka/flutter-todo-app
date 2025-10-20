@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'models/todo.dart';
+import 'widgets/todo_item.dart';
 
 void main() {
   runApp(const MyApp());
@@ -12,8 +14,30 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'ToDo App',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2196F3),
+          brightness: Brightness.light,
+        ),
         useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          centerTitle: true,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF2196F3), width: 2),
+          ),
+        ),
       ),
       home: const MyHomePage(title: 'ToDo List'),
     );
@@ -31,11 +55,11 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   // ToDoアイテムのリスト
-  final List<String> _todoItems = [
-    'Flutterの基礎を学ぶ',
-    'ToDoアプリを作成する',
-    'UIデザインを改善する',
-    'データベースを追加する',
+  final List<Todo> _todoItems = [
+    Todo(id: '1', text: 'Flutterの基礎を学ぶ'),
+    Todo(id: '2', text: 'ToDoアプリを作成する'),
+    Todo(id: '3', text: 'UIデザインを改善する'),
+    Todo(id: '4', text: 'データベースを追加する'),
   ];
   
   // テキスト入力用のコントローラー
@@ -45,69 +69,180 @@ class _MyHomePageState extends State<MyHomePage> {
   void _addTodoItem() {
     setState(() {
       if (_textController.text.isNotEmpty) {
-        _todoItems.add(_textController.text);
+        final newTodo = Todo(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          text: _textController.text,
+        );
+        _todoItems.add(newTodo);
         _textController.clear(); // テキストフィールドをクリア
       }
     });
   }
 
+  // ToDoアイテムの完了状態を切り替えるメソッド
+  void _toggleTodo(String id) {
+    setState(() {
+      final todoIndex = _todoItems.indexWhere((todo) => todo.id == id);
+      if (todoIndex != -1) {
+        _todoItems[todoIndex].isCompleted = !_todoItems[todoIndex].isCompleted;
+      }
+    });
+  }
+
+  // ToDoアイテムを削除するメソッド
+  void _deleteTodo(String id) {
+    setState(() {
+      _todoItems.removeWhere((todo) => todo.id == id);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final completedCount = _todoItems.where((todo) => todo.isCompleted).length;
+    final totalCount = _todoItems.length;
+    
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        title: Column(
+          children: [
+            Text(
+              widget.title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(
+              '$completedCount / $totalCount 完了',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ],
+        ),
       ),
       body: Column(
         children: [
           // テキスト入力フィールド
-          Padding(
+          Container(
+            margin: const EdgeInsets.all(16.0),
             padding: const EdgeInsets.all(16.0),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _textController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: '新しいToDoを入力してください',
-                      border: OutlineInputBorder(),
+                      hintStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                      prefixIcon: Icon(
+                        Icons.add_task,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                     onSubmitted: (_) => _addTodoItem(), // Enterキーで追加
                   ),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: _addTodoItem,
-                  child: const Text('追加'),
+                  icon: const Icon(Icons.add),
+                  label: const Text('追加'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
           // ToDoリスト
           Expanded(
-            child: ListView.builder(
-              itemCount: _todoItems.length,
-              itemBuilder: (context, index) {
-                return ListTile(
-                  leading: const Icon(Icons.radio_button_unchecked),
-                  title: Text(_todoItems[index]),
-                  onTap: () {
-                    // 後でタップ機能を追加します
-                  },
-                );
-              },
-            ),
+            child: _todoItems.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.task_alt,
+                          size: 80,
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'ToDoがありません',
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '上の入力フィールドから新しいToDoを追加してください',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _todoItems.length,
+                    itemBuilder: (context, index) {
+                      final todo = _todoItems[index];
+                      return TodoItem(
+                        todo: todo,
+                        onToggle: () => _toggleTodo(todo.id),
+                        onDelete: () {
+                          _deleteTodo(todo.id);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('「${todo.text}」を削除しました'),
+                              action: SnackBarAction(
+                                label: '元に戻す',
+                                onPressed: () {
+                                  setState(() {
+                                    _todoItems.insert(index, todo);
+                                  });
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           // テキストフィールドにフォーカスを当てる
           FocusScope.of(context).requestFocus(FocusNode());
           _textController.clear();
         },
         tooltip: 'Clear Input',
-        child: const Icon(Icons.clear),
+        icon: const Icon(Icons.clear_all),
+        label: const Text('クリア'),
+        backgroundColor: Theme.of(context).colorScheme.secondary,
+        foregroundColor: Theme.of(context).colorScheme.onSecondary,
       ),
     );
   }
